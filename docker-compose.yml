@@ -1,0 +1,17 @@
+services:
+  immock:
+    build: .
+    image: immock:latest
+    container_name: immock
+    restart: unless-stopped
+    ports:
+      - "5080:8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - IMMOCK_DATA_DIR=/app/data
+      - TZ=Asia/Shanghai
+    volumes:
+      - immock-data:/app/data
+
+volumes:
+  immock-data:

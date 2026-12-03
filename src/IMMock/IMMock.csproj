@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>IMMock</RootNamespace>
+    <AssemblyName>IMMock</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Version>1.0.0</Version>
+    <Product>IMMock</Product>
+    <Description>钉钉 / 飞书 / 企业微信 消息接口 Mock 服务</Description>
+  </PropertyGroup>
+
+</Project>

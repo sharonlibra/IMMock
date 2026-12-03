@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IMMock · 企业消息模拟器</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">IM</div>
+      <div class="brand-text">
+        <div class="brand-title">IMMock</div>
+        <div class="brand-sub">钉钉 · 飞书 · 企业微信 消息模拟器</div>
+      </div>
+    </div>
+
+    <nav class="platform-tabs" id="platformTabs">
+      <button class="active" data-platform="">全部 <span class="count" id="countAll">0</span></button>
+      <button data-platform="dingtalk"><i class="pdot pdot-dingtalk"></i>钉钉 <span class="count" id="countDingtalk">0</span></button>
+      <button data-platform="feishu"><i class="pdot pdot-feishu"></i>飞书 <span class="count" id="countFeishu">0</span></button>
+      <button data-platform="wecom"><i class="pdot pdot-wecom"></i>企业微信 <span class="count" id="countWecom">0</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="server-state" id="serverState"><i></i>连接中</span>
+      <button class="btn ghost" id="btnTokens">Token 管理</button>
+      <button class="btn ghost" id="btnSettings">设置</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="inbox">
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input id="searchInput" type="search" placeholder="搜索标题、内容、接收人" autocomplete="off">
+        </label>
+        <button class="icon-btn" id="btnRefresh" title="刷新">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7"></path><path d="M20 4v7h-7"></path></svg>
+        </button>
+        <button class="icon-btn" id="btnExport" title="导出全部消息">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M4 21h16"></path></svg>
+        </button>
+        <button class="icon-btn danger" id="btnClear" title="清空消息">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 15h10l1-15"></path></svg>
+        </button>
+      </div>
+
+      <div class="list-wrap">
+        <div class="list" id="messageList"></div>
+        <div class="list-empty" id="listEmpty">
+          <div class="empty-icon">✉</div>
+          <div class="empty-title">暂无消息</div>
+          <div class="empty-text">把 AskForm 的 baseUrl 指向本服务，触发一次发送即可在这里看到消息。</div>
+        </div>
+      </div>
+
+      <footer class="stats" id="statsBar">加载中…</footer>
+    </aside>
+
+    <section class="detail">
+      <div class="detail-placeholder" id="detailPlaceholder">
+        <div class="placeholder-art">
+          <span class="ph-icon ph-dingtalk">钉</span>
+          <span class="ph-icon ph-feishu">飞</span>
+          <span class="ph-icon ph-wecom">企</span>
+        </div>
+        <div class="placeholder-title">选择一条消息查看真实渲染效果</div>
+        <div class="placeholder-text">支持飞书消息卡片、钉钉工作通知 / OA / 待办、企业微信文本卡片与 Markdown。</div>
+      </div>
+
+      <div class="detail-content hidden" id="detailContent">
+        <header class="detail-head">
+          <div class="detail-head-main">
+            <div class="detail-eyebrow">
+              <span class="badge" id="dPlatform"></span>
+              <span class="detail-api" id="dApi"></span>
+              <span id="dBadges"></span>
+            </div>
+            <h2 id="dTitle"></h2>
+            <div class="detail-meta" id="dMeta"></div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn small" id="btnCopyRaw">复制 JSON</button>
+            <button class="btn small danger" id="btnDelete">删除</button>
+          </div>
+        </header>
+
+        <div class="preview-tabs">
+          <button class="active" data-view="preview">客户端预览</button>
+          <button data-view="raw">原始请求</button>
+          <button data-view="payload">消息数据</button>
+          <button data-view="response">响应</button>
+        </div>
+
+        <div class="detail-body">
+          <div class="view view-preview" id="viewPreview"></div>
+          <pre class="view view-code hidden" id="viewRaw"></pre>
+          <pre class="view view-code hidden" id="viewPayload"></pre>
+          <pre class="view view-code hidden" id="viewResponse"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================ 设置 ============================ -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal wide">
+      <header class="modal-head">
+        <div>
+          <h3>设置</h3>
+          <p>平台地址指向本服务后，这里的配置立即生效。</p>
+        </div>
+        <button class="modal-close" data-close aria-label="关闭">×</button>
+      </header>
+
+      <div class="modal-body">
+        <section class="settings-section">
+          <h4>全局</h4>
+          <div class="form-grid two">
+            <label>最多保留消息条数
+              <input id="settingMaxMessages" type="number" min="100" max="1000000" step="100">
+            </label>
+            <label class="check-line"><input type="checkbox" id="settingPersist"> 消息持久化到 data/messages.jsonl</label>
+            <label>随机失败比例（0 ~ 1）
+              <input id="settingFailureRate" type="number" min="0" max="1" step="0.01">
+            </label>
+            <div class="latency-row">
+              <label>最小延迟（ms）<input id="settingMinLatency" type="number" min="0" max="60000" step="10"></label>
+              <label>最大延迟（ms）<input id="settingMaxLatency" type="number" min="0" max="60000" step="10"></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h4>Token 与展示</h4>
+          <p class="hint">Token 有效期默认 7200 秒，与官方一致；修改后只影响之后签发的 Token。开启严格校验后，过期、被吊销或不是本服务签发的 Token 会被平台对应错误码拒绝。</p>
+
+          <div class="platform-settings">
+            <div class="platform-card platform-card-feishu">
+              <div class="pc-head"><span class="badge badge-feishu">飞书</span><span class="pc-sub">tenant_access_token</span></div>
+              <label>应用显示名称<input id="name-feishu" type="text"></label>
+              <label>Token 有效期（秒）<input id="ttl-feishu" type="number" min="5" max="604800"></label>
+              <div class="chips">
+                <button type="button" data-platform="feishu" data-ttl="60">60s</button>
+                <button type="button" data-platform="feishu" data-ttl="300">5 分钟</button>
+                <button type="button" data-platform="feishu" data-ttl="7200">官方 7200s</button>
+              </div>
+              <label class="check-line"><input type="checkbox" id="strict-feishu"> 严格校验 Token</label>
+            </div>
+
+            <div class="platform-card platform-card-dingtalk">
+              <div class="pc-head"><span class="badge badge-dingtalk">钉钉</span><span class="pc-sub">accessToken</span></div>
+              <label>应用显示名称<input id="name-dingtalk" type="text"></label>
+              <label>Token 有效期（秒）<input id="ttl-dingtalk" type="number" min="5" max="604800"></label>
+              <div class="chips">
+                <button type="button" data-platform="dingtalk" data-ttl="60">60s</button>
+                <button type="button" data-platform="dingtalk" data-ttl="300">5 分钟</button>
+                <button type="button" data-platform="dingtalk" data-ttl="7200">官方 7200s</button>
+              </div>
+              <label class="check-line"><input type="checkbox" id="strict-dingtalk"> 严格校验 Token</label>
+            </div>
+
+            <div class="platform-card platform-card-wecom">
+              <div class="pc-head"><span class="badge badge-wecom">企业微信</span><span class="pc-sub">access_token</span></div>
+              <label>应用显示名称<input id="name-wecom" type="text"></label>
+              <label>Token 有效期（秒）<input id="ttl-wecom" type="number" min="5" max="604800"></label>
+              <div class="chips">
+                <button type="button" data-platform="wecom" data-ttl="60">60s</button>
+                <button type="button" data-platform="wecom" data-ttl="300">5 分钟</button>
+                <button type="button" data-platform="wecom" data-ttl="7200">官方 7200s</button>
+              </div>
+              <label class="check-line"><input type="checkbox" id="strict-wecom"> 严格校验 Token</label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="modal-foot">
+        <button class="btn" id="btnResetSettings">恢复默认</button>
+        <div class="foot-actions">
+          <button class="btn" data-close>取消</button>
+          <button class="btn primary" id="btnSaveSettings">保存设置</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================ Token ============================ -->
+  <div class="modal-backdrop hidden" id="tokensModal">
+    <div class="modal wide">
+      <header class="modal-head">
+        <div>
+          <h3>Token 管理</h3>
+          <p id="tokenDefaults">默认有效期 7200 秒</p>
+        </div>
+        <button class="modal-close" data-close aria-label="关闭">×</button>
+      </header>
+
+      <div class="modal-body">
+        <div class="token-toolbar">
+          <button class="btn danger" id="btnExpireAll">让全部 Token 立即过期</button>
+          <span class="hint">修改后，调用方需要重新获取 Token 才能继续发送。</span>
+        </div>
+        <div class="table-wrap">
+          <table class="token-table">
+            <thead>
+              <tr><th>平台</th><th>App / Corp ID</th><th>Token</th><th>剩余</th><th>过期时间</th><th>状态</th></tr>
+            </thead>
+            <tbody id="tokenRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="modal-foot">
+        <span class="hint">点击 Token 可复制完整值。</span>
+        <div class="foot-actions"><button class="btn" data-close>关闭</button></div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/markdown.js"></script>
+  <script src="/js/render.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

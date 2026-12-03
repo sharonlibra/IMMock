@@ -1,0 +1,21 @@
+# build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# runtime data
+data/
+src/IMMock/data/
+
+# test artifacts
+.ui-shot/
+
+# publish
+publish/
+*.pdb
+
+# OS
+.DS_Store
+Thumbs.db
