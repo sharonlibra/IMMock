@@ -40,6 +40,7 @@ public static class DingTalkEndpoints
         app.MapPost(prefix + "/topapi/message/corpconversation/getsendresult", GetSendResult);
 
         // ---------- 用户 ----------
+        app.MapPost(prefix + "/topapi/v2/user/getuserinfo", GetUserInfoByCode);
         app.MapPost(prefix + "/topapi/v2/user/getbymobile", GetUserByMobile);
         app.MapPost(prefix + "/topapi/v2/user/get", GetUser);
 
@@ -229,6 +230,39 @@ public static class DingTalkEndpoints
     // =====================================================================
     // 用户
     // =====================================================================
+
+    /// <summary>
+    /// 免登码换 userid（钉钉 JSAPI dd.runtime.permission.requestAuthCode 拿到 code 后调用）。
+    /// Mock 约定：直接把 code 当 userid 返回，测试时传 code=指定账号即可模拟任意用户；
+    /// 返回的 userid 与 /topapi/v2/user/get 可串联（unionid 同为 StableId("un_", userid)）。
+    /// </summary>
+    private static async Task<IResult> GetUserInfoByCode(
+        HttpContext http, TokenService tokens)
+    {
+        var request = await ParsedRequest.ReadAsync(http.Request);
+        var auth = CheckOapiAuth(tokens, request);
+        if (auth is not null) return auth;
+
+        var code = request.Get("code");
+        if (string.IsNullOrWhiteSpace(code))
+            return PlatformResponses.DingTalkError(400, "code is required");
+
+        var userId = code.Trim();
+        var unionId = StableId("un_", userId);
+
+        return PlatformResponses.DingTalkOk(new Dictionary<string, object?>
+        {
+            ["result"] = new Dictionary<string, object?>
+            {
+                ["userid"] = userId,
+                ["device_id"] = "",
+                ["sys"] = false,
+                ["sys_level"] = 0,
+                ["associated_unionid"] = unionId,
+                ["name"] = "Mock User " + Tail(userId, 4)
+            }
+        });
+    }
 
     private static async Task<IResult> GetUserByMobile(
         HttpContext http, TokenService tokens)

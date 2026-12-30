@@ -101,6 +101,7 @@ docker compose up -d --build
 | POST | `/gettoken` | 旧版 gettoken |
 | POST | `/topapi/message/corpconversation/asyncsend_v2` | 工作通知 |
 | POST | `/topapi/message/corpconversation/getsendresult` | 工作通知发送结果 |
+| POST | `/topapi/v2/user/getuserinfo` | 免登码 code 换 userid（扫码作答/免登，见下） |
 | POST | `/topapi/v2/user/getbymobile` | 手机号查 userid |
 | POST | `/topapi/v2/user/get` | 用户详情（含 unionid） |
 | POST | `/media/upload` | 上传图片，返回 media_id |
@@ -238,6 +239,7 @@ python scripts/smoke-test.py http://127.0.0.1:5080
 
 - Token 是不透明随机串，不是可解密的 JWT；不校验真实 AppSecret / 签名
 - 用户 ID 由手机号、邮箱、userid 哈希生成，同一输入稳定返回同一 ID，方便断言
+- 钉钉免登码换 userid（`/topapi/v2/user/getuserinfo`）：**约定 `code` 即 userid**，原样作为 `result.userid` 返回，例如 `code=testcase01` 得到 `userid=testcase01`；返回的 `associated_unionid` 与 `/topapi/v2/user/get` 的 `unionid` 一致，便于串联测试。钉钉客户端授权页本身不模拟，本地测试时把 `code` 直接拼到回调 URL（如 `/usersys/FormPageScan?...&code=testcase01`）即可
 - 企业微信的组织架构接口返回演示数据，仅用于让发送链路走通
 - 平台回调（事件订阅）没有模拟
 - 管理界面没有登录鉴权，**只应部署在内网测试环境**

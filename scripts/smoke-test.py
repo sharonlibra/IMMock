@@ -178,6 +178,22 @@ def main():
                           {"access_token": ding_token, "agent_id": "123456", "task_id": task_id_number}, form=True)
     check("钉钉发送结果", result.get("errcode") == 0 and result.get("send_result") is not None, result)
 
+    status, userinfo = call("POST", "/topapi/v2/user/getuserinfo?access_token=" + urllib.parse.quote(ding_token),
+                            {"code": "testcase01"}, form=True)
+    check("钉钉免登码换 userid(form)", userinfo.get("errcode") == 0 and userinfo.get("result", {}).get("userid") == "testcase01", userinfo)
+
+    status, userinfo_json = call("POST", "/topapi/v2/user/getuserinfo",
+                                 {"access_token": ding_token, "code": "testcase02"})
+    check("钉钉免登码换 userid(json)", userinfo_json.get("errcode") == 0 and userinfo_json.get("result", {}).get("userid") == "testcase02", userinfo_json)
+
+    status, userinfo_prefixed = call("POST", "/dingtalk/topapi/v2/user/getuserinfo?access_token=" + urllib.parse.quote(ding_token),
+                                     {"code": "testcase03"}, form=True)
+    check("钉钉免登码换 userid(前缀)", userinfo_prefixed.get("errcode") == 0 and userinfo_prefixed.get("result", {}).get("userid") == "testcase03", userinfo_prefixed)
+
+    status, userinfo_no_code = call("POST", "/topapi/v2/user/getuserinfo?access_token=" + urllib.parse.quote(ding_token),
+                                    {}, form=True)
+    check("钉钉免登码缺少 code 报错", userinfo_no_code.get("errcode") == 400, userinfo_no_code)
+
     status, by_mobile = call("POST", "/topapi/v2/user/getbymobile",
                              {"access_token": ding_token, "mobile": "13800000000"}, form=True)
     check("钉钉按手机号查用户(form)", by_mobile.get("errcode") == 0 and by_mobile.get("result", {}).get("userid"), by_mobile)
